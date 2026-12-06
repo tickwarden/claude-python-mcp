@@ -36,3 +36,18 @@ async def test_environment_info():
     info = await get_environment_info(session)
     assert "python_version" in info
     assert info["session_id"] == "test-info"
+
+
+@pytest.mark.asyncio
+async def test_list_installed_packages_tool_does_not_recurse():
+    """Regression: the tool used to shadow the executor function and call itself forever."""
+    import asyncio
+
+    from python_mcp import server
+
+    out = await asyncio.wait_for(
+        server.list_installed_packages(session_id="test-list-pkgs", user_id="test-user"),
+        timeout=60,
+    )
+    assert "Success" in out
+    assert "pip" in out.lower()

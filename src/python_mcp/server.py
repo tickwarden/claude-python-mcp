@@ -16,10 +16,12 @@ from .config import settings
 from .executor import (
     ExecutionResult,
     get_environment_info,
-    list_installed_packages,
     pip_install,
     run_python_code,
 )
+# Aliased on purpose: the MCP tool below is also named `list_installed_packages`.
+# Importing it under the same name made the tool shadow it and call itself forever.
+from .executor import list_installed_packages as _list_installed_packages
 from .session import session_manager
 
 logger = logging.getLogger(__name__)
@@ -177,7 +179,7 @@ async def list_installed_packages(
     user, sess = _get_identity(ctx, session_id, user_id)
     session = await session_manager.get_or_create(user, sess)
 
-    result = await list_installed_packages(session)
+    result = await _list_installed_packages(session)
     return _format_result(result)
 
 
