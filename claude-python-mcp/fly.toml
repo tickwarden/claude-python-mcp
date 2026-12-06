@@ -1,0 +1,40 @@
+# Fly.io configuration for claude-python-mcp
+# https://fly.io/docs/reference/configuration/
+
+app = "claude-python-mcp"   # change this to your app name
+primary_region = "fra"      # or the region closest to you
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  HOST = "0.0.0.0"
+  PORT = "8000"
+  WORK_ROOT = "/data/sessions"
+  REQUIRE_AUTH = "false"
+  USE_DOCKER = "false"
+  # SECRET_KEY and API_KEYS should be set via `fly secrets`
+
+[http_service]
+  internal_port = 8000
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+  processes = ["app"]
+
+  [[http_service.checks]]
+    interval = "15s"
+    timeout = "5s"
+    grace_period = "10s"
+    method = "GET"
+    path = "/mcp"          # basic liveness; MCP endpoint responds
+
+[[vm]]
+  memory = "1gb"
+  cpu_kind = "shared"
+  cpus = 1
+
+[mounts]
+  source = "sessions_data"
+  destination = "/data"
