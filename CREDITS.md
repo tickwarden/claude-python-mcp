@@ -9,3 +9,4 @@ Parts of this repository were written or modified with the help of an AI assista
 | Change | Files | AI involvement |
 |--------|-------|----------------|
 | Fix infinite recursion in the `list_installed_packages` MCP tool (name shadowing) + regression test | `src/python_mcp/server.py`, `tests/test_basic.py` | Written by Claude (AI), reviewed and requested by the maintainer |
+| Explicit `name` and human-readable `title` for the four MCP tools | `src/python_mcp/server.py` | Written by Claude (AI), requested by the maintainer |
