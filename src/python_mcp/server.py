@@ -90,7 +90,7 @@ def _format_result(result: ExecutionResult) -> str:
 # Tools
 # ---------------------------------------------------------------------------
 
-@mcp.tool()
+@mcp.tool(name="exec_python", title="Python Kodu Çalıştır")
 async def exec_python(
     code: str,
     session_id: str | None = None,
@@ -127,7 +127,7 @@ async def exec_python(
     return _format_result(result)
 
 
-@mcp.tool()
+@mcp.tool(name="pip_install_packages", title="Python Paketi Yükle")
 async def pip_install_packages(
     packages: list[str],
     session_id: str | None = None,
@@ -163,7 +163,7 @@ async def pip_install_packages(
     return _format_result(result)
 
 
-@mcp.tool()
+@mcp.tool(name="list_installed_packages", title="Yüklü Paketleri Listele")
 async def list_installed_packages(
     session_id: str | None = None,
     user_id: str | None = None,
@@ -183,7 +183,7 @@ async def list_installed_packages(
     return _format_result(result)
 
 
-@mcp.tool()
+@mcp.tool(name="get_python_environment", title="Python Ortam Bilgisi")
 async def get_python_environment(
     session_id: str | None = None,
     user_id: str | None = None,
