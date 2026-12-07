@@ -5,7 +5,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends build-essential
 COPY pyproject.toml README.md ./
 COPY src/ ./src/
 RUN pip install --no-cache-dir ".[redis]"
-ENV HOST=0.0.0.0 PORT=8000 WORK_ROOT=/data/sessions REQUIRE_AUTH=false \
+ENV HOST=0.0.0.0 PORT=8000 WORK_ROOT=/data/sessions REQUIRE_AUTH=true \
     USE_DOCKER=false ISOLATION_BACKEND=auto SESSION_STORE=memory \
     UI_ENABLED=true ENABLE_PROGRESS=true
 VOLUME /data

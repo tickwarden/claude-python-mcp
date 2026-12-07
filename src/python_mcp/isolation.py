@@ -156,6 +156,7 @@ class BubblewrapBackend(IsolationBackend):
         try:
             proc = await asyncio.create_subprocess_exec(
                 *cmd,
+                env=env,
                 stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.PIPE,
                 limit=settings.max_output_chars * 2,

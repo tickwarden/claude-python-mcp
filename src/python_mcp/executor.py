@@ -3,12 +3,12 @@
 from __future__ import annotations
 
 import asyncio
-import os
 from dataclasses import dataclass
 from typing import Any, Awaitable, Callable
 
 from .config import settings
 from .isolation import IsolationResult, run_isolated
+from .security import child_env
 from .session import Session, session_manager
 
 ProgressCallback = Callable[[str, float | None], Awaitable[None]]
@@ -49,15 +49,7 @@ async def run_python_code(
 ) -> ExecutionResult:
     timeout = min(timeout or settings.default_timeout, settings.max_timeout)
     python_bin = session_manager.get_python_bin(session)
-    env = os.environ.copy()
-    env["PYTHONUNBUFFERED"] = "1"
-    env["PYTHONDONTWRITEBYTECODE"] = "1"
-    if not allow_internet:
-        env["NO_PROXY"] = "*"
-        env["http_proxy"] = ""
-        env["https_proxy"] = ""
-        env["HTTP_PROXY"] = ""
-        env["HTTPS_PROXY"] = ""
+    env = child_env()
     if extra_env:
         env.update(extra_env)
     cwd = str(session.work_dir) if session.work_dir else None
@@ -100,7 +92,7 @@ async def pip_install(
         )
     python_bin = session_manager.get_python_bin(session)
     cmd = [python_bin, "-m", "pip", "install", "--disable-pip-version-check", *clean]
-    env = os.environ.copy()
+    env = child_env()
     start = asyncio.get_event_loop().time()
     if on_progress:
         await on_progress(f"Installing {', '.join(clean)}…", 0.1)
@@ -142,6 +134,7 @@ async def list_installed_packages(session: Session) -> ExecutionResult:
         python_bin, "-m", "pip", "list", "--format=freeze",
         stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.PIPE,
+        env=child_env(),
     )
     stdout_b, stderr_b = await proc.communicate()
     return ExecutionResult(
@@ -159,6 +152,7 @@ async def get_environment_info(session: Session) -> dict[str, Any]:
         "import sys, platform; print(sys.version); print(platform.platform())",
         stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.PIPE,
+        env=child_env(),
     )
     stdout_b, _ = await proc.communicate()
     lines = stdout_b.decode().strip().splitlines()

@@ -15,6 +15,12 @@ def _env_set(name: str, default: str) -> set[str]:
     return {k.strip() for k in os.getenv(name, default).split(",") if k.strip()}
 
 
+def _codespace_url() -> str:
+    name = os.getenv("CODESPACE_NAME")
+    domain = os.getenv("GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN")
+    return f"https://{name}-{os.getenv('PORT', '8000')}.{domain}" if name and domain else ""
+
+
 class Settings(BaseModel):
     """Runtime settings loaded from environment variables."""
 
@@ -25,9 +31,9 @@ class Settings(BaseModel):
     secret_key: str = Field(
         default_factory=lambda: os.getenv("SECRET_KEY", "change-me-in-production-please")
     )
-    require_auth: bool = Field(default_factory=lambda: _env_bool("REQUIRE_AUTH", "false"))
+    require_auth: bool = Field(default_factory=lambda: _env_bool("REQUIRE_AUTH", "true"))
     api_keys: set[str] = Field(
-        default_factory=lambda: _env_set("API_KEYS", "dev-key-change-me")
+        default_factory=lambda: _env_set("API_KEYS", "")
     )
 
     work_root: Path = Field(
@@ -83,7 +89,7 @@ class Settings(BaseModel):
     )
 
     ui_enabled: bool = Field(default_factory=lambda: _env_bool("UI_ENABLED", "true"))
-    ui_base_url: str = Field(default_factory=lambda: os.getenv("UI_BASE_URL", ""))
+    ui_base_url: str = Field(default_factory=lambda: os.getenv("UI_BASE_URL") or _codespace_url())
     ui_ttl_seconds: int = Field(
         default_factory=lambda: int(os.getenv("UI_TTL_SECONDS", "900"))
     )

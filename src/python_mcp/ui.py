@@ -148,6 +148,8 @@ class UIManager:
                 f"<pre class='result'>{html.escape(json.dumps(ui.result, ensure_ascii=False, indent=2))}</pre>"
             )
         redirect = ui.redirect_url or ""
+        if not redirect.startswith(("https://", "http://")):
+            redirect = ""
         return f"""<!DOCTYPE html>
 <html lang="tr">
 <head>
@@ -177,7 +179,7 @@ class UIManager:
   </form>
   <script>
     const uiId = {json.dumps(ui.ui_id)};
-    const redirect = {json.dumps(redirect)};
+    const redirect = {json.dumps(redirect).replace("<", chr(92) + "u003c")};
     document.getElementById('f').addEventListener('submit', async (e) => {{
       e.preventDefault();
       let body;

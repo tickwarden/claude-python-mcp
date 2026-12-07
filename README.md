@@ -24,6 +24,8 @@ Claude uyumlu (Anthropic Model Context Protocol) Python kod çalıştırma sunuc
 
 ```bash
 pip install -e ".[redis]"
+export API_KEYS=$(python -c 'import secrets;print(secrets.token_urlsafe(32))')
+echo $API_KEYS   # Claude'da ek başlık: X-API-Key
 claude-python-mcp
 # http://127.0.0.1:8000/mcp
 ```

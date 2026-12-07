@@ -9,6 +9,10 @@ from __future__ import annotations
 import logging
 from typing import Any
 
+import uvicorn
+from starlette.requests import Request
+from starlette.responses import HTMLResponse, JSONResponse
+
 from mcp.server import MCPServer
 from mcp.server.mcpserver import Context
 
@@ -21,6 +25,7 @@ from .executor import (
 )
 from .executor import list_installed_packages as _list_installed_packages
 from .isolation import select_backend
+from .security import ApiKeyMiddleware, check_config
 from .session import session_manager
 from .ui import ui_manager
 
@@ -267,50 +272,38 @@ async def open_ui_tool(
     }
 
 
-def _mount_ui_routes() -> None:
+# UI routes and ASGI app [AI-assisted: Claude]
+@mcp.custom_route("/health", methods=["GET"])
+async def health(request: Request) -> JSONResponse:
+    return JSONResponse({"ok": True})
+
+
+@mcp.custom_route("/ui/{ui_id}", methods=["GET"])
+async def ui_page(request: Request) -> HTMLResponse:
+    ui = await ui_manager.get(request.path_params["ui_id"])
+    if ui is None or not settings.ui_enabled:
+        return HTMLResponse("<h1>UI not found or expired</h1>", status_code=404)
+    return HTMLResponse(ui_manager.render_html(ui))
+
+
+@mcp.custom_route("/ui/{ui_id}/submit", methods=["POST"])
+async def ui_submit(request: Request) -> JSONResponse:
+    ui_id = request.path_params["ui_id"]
     try:
-        from starlette.requests import Request
-        from starlette.responses import HTMLResponse, JSONResponse
-        from starlette.routing import Route
-
-        async def ui_page(request: Request) -> HTMLResponse:
-            ui_id = request.path_params["ui_id"]
-            ui = await ui_manager.get(ui_id)
-            if ui is None:
-                return HTMLResponse("<h1>UI not found or expired</h1>", status_code=404)
-            return HTMLResponse(ui_manager.render_html(ui))
-
-        async def ui_submit(request: Request) -> JSONResponse:
-            ui_id = request.path_params["ui_id"]
-            try:
-                body = await request.json()
-            except Exception:
-                return JSONResponse({"error": "invalid_json"}, status_code=400)
-            if not isinstance(body, dict):
-                body = {"value": body}
-            ui = await ui_manager.submit(ui_id, body)
-            if ui is None:
-                return JSONResponse({"error": "ui_not_found_or_closed"}, status_code=404)
-            return JSONResponse({"ok": True, "ui_id": ui_id, "status": ui.status})
-
-        routes = [
-            Route("/ui/{ui_id}", ui_page, methods=["GET"]),
-            Route("/ui/{ui_id}/submit", ui_submit, methods=["POST"]),
-        ]
-        app = getattr(mcp, "streamable_http_app", None) or getattr(mcp, "sse_app", None)
-        if callable(app):
-            asgi = app()
-            if hasattr(asgi, "routes"):
-                asgi.routes.extend(routes)
-                logger.info("Mounted /ui routes on MCP ASGI app")
-                return
-        mcp._ui_routes = routes  # type: ignore[attr-defined]
-        logger.info("UI routes prepared (will attach at runtime if possible)")
-    except Exception as e:
-        logger.warning("Could not mount UI routes: %s", e)
+        body = await request.json()
+    except Exception:
+        return JSONResponse({"error": "invalid_json"}, status_code=400)
+    if not isinstance(body, dict):
+        body = {"value": body}
+    ui = await ui_manager.submit(ui_id, body) if settings.ui_enabled else None
+    if ui is None:
+        return JSONResponse({"error": "ui_not_found_or_closed"}, status_code=404)
+    return JSONResponse({"ok": True, "ui_id": ui_id, "status": ui.status})
 
 
-_mount_ui_routes()
+def create_app():
+    app = mcp.streamable_http_app(streamable_http_path=settings.mcp_path, host=settings.host)
+    return ApiKeyMiddleware(app)
 
 
 def main() -> None:
@@ -327,7 +320,8 @@ def main() -> None:
         settings.isolation_backend, settings.session_store,
         settings.ui_enabled, settings.require_auth,
     )
-    mcp.run(transport="streamable-http", host=settings.host, port=settings.port)
+    check_config()
+    uvicorn.run(create_app(), host=settings.host, port=settings.port)
 
 
 if __name__ == "__main__":
